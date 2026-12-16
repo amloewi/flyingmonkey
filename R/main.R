@@ -123,6 +123,10 @@ read_monkeyfile <- function(df_original, filepath) {
     slugs <- list()
     slug  <- list()
     while ( length(lines) > 0 ) {
+        if (lines[1]=="END") {
+            print('end!')
+            break
+        }
         if (lines[1]=="OLD_NAME:") {
             slug[['old_name']] <- lines[2]
             lines <- lines[-(1:2)]
@@ -181,11 +185,16 @@ read_monkeyfile <- function(df_original, filepath) {
     #     return (slugs)
 
     for (slug in slugs) {
+        if(!(slug[['old_name']]) %in% names(df)) {
+            print("Name not found in data.frame:")
+            print(slug[['old_name']])
+            next
+        }
         names(df)[names(df)==slug[['old_name']]] <- slug[['new_name']]
 
         # Probably possible with just "infer.type" or whatever, but; 4 lines.
         if ('numeric' %in% slug[['type']]) {
-            df[, slug[['new_name']]] <- as.numeric(df[, slug[['new_name']]])
+            df[, slug[['new_name']]] <- as.numeric(df[, slug[['new_name']]]) # 1. not working, 2. if it starts factor, need to cast to char?
         }
         if ('character' %in% slug['type']) {
             df[, slug[['new_name']]] <- as.character(df[, slug[['new_name']]])
@@ -244,7 +253,7 @@ plot_dataframe <- function(df, makepdf=F, filename="plot_dataframe") {
         if (any(c('factor') %in% class(df[, i])) || 'logical' %in% class(df[, i])) {
             spacing <- round(max(nchar(as.character(df[, i])))/2)
             if (is.na(spacing)) spacing <- 2
-            if (length(unique(df[, i])) < 10) {
+            if (length(unique(df[, i])) <= 10) {
                  par(mar=c(3, spacing+3, 2, 2)) # adjust to fit name length?
                  barplot(table(df[, i]), main=names(df)[i], las=1, horiz=T,
                          col="lightblue", border="white")
